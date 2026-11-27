@@ -1,9 +1,11 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localePt from '@angular/common/locales/pt';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { toast } from 'ngx-sonner';
 
 import { API_BASE } from '../../core/checkout/checkout.service';
 import { CheckoutPayment, CheckoutSession } from '../../core/checkout/checkout.types';
@@ -47,6 +49,7 @@ function payment(over: Partial<CheckoutPayment> = {}): CheckoutPayment {
 describe('CheckoutPage', () => {
   let fixture: ComponentFixture<CheckoutPage>;
   let http: HttpTestingController;
+  let copy: ReturnType<typeof vi.fn>;
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   /** O modal do QR fica fora da página: no container de overlay do CDK. */
@@ -81,11 +84,13 @@ describe('CheckoutPage', () => {
   }
 
   beforeEach(() => {
+    copy = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LOCALE_ID, useValue: 'pt-BR' },
+        { provide: Clipboard, useFactory: () => ({ copy }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -129,6 +134,21 @@ describe('CheckoutPage', () => {
     expect(modal?.querySelector<HTMLInputElement>('app-copy-field input')?.value).toBe(
       '000201PIXDETESTE',
     );
+  });
+
+  it('ao abrir o modal, copia o código Pix e avisa', async () => {
+    const success = vi.spyOn(toast, 'success');
+    await open(session({ status: 'pending', payment: payment() }));
+    expect(copy).toHaveBeenCalledWith('000201PIXDETESTE');
+    expect(success).toHaveBeenCalledWith('Código Pix copiado');
+  });
+
+  it('sem aviso quando o navegador não deixa copiar', async () => {
+    copy.mockReturnValue(false);
+    const success = vi.spyOn(toast, 'success');
+    await open(session({ status: 'pending', payment: payment() }));
+    expect(dialog()).not.toBeNull();
+    expect(success).not.toHaveBeenCalled();
   });
 
   it('fechar o modal deixa o botão de ver o QR de novo', async () => {

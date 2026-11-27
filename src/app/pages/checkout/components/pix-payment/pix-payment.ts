@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
 import { DatePipe } from '@angular/common';
@@ -14,6 +15,7 @@ import {
 } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCalendarClock, lucideCircleAlert, lucideQrCode } from '@ng-icons/lucide';
+import { toast } from 'ngx-sonner';
 
 import { METHOD_INFO } from '../../../../core/checkout/checkout.labels';
 import { CheckoutPayment, PaymentMethod } from '../../../../core/checkout/checkout.types';
@@ -46,6 +48,7 @@ export class PixPayment {
 
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
+  private readonly clipboard = inject(Clipboard);
   private ref: DialogRef | null = null;
 
   constructor() {
@@ -72,5 +75,10 @@ export class PixPayment {
       maxWidth: '100vw',
       positionStrategy: phone ? position.bottom('0') : position.centerVertically(),
     });
+    // O código já vai para a área de transferência: a pessoa só cola no app do banco. Sem a
+    // permissão do navegador (ex.: Safari fora do clique), não copia e não avisa.
+    if (this.clipboard.copy(this.payment().pix_copy_paste)) {
+      toast.success('Código Pix copiado');
+    }
   }
 }

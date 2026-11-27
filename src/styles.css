@@ -32,3 +32,8 @@
 @utility card {
   @apply rounded-2xl border border-line bg-white p-6 shadow-sm;
 }
+
+/* Os avisos (ngx-sonner) trazem a fonte do sistema: usa a da marca. */
+:root {
+  --ngx-sonner-font-family: var(--font-sans);
+}
