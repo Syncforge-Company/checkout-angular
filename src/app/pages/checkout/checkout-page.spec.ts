@@ -9,6 +9,7 @@ import { toast } from 'ngx-sonner';
 
 import { API_BASE } from '../../core/checkout/checkout.service';
 import { CheckoutPayment, CheckoutSession } from '../../core/checkout/checkout.types';
+import { Celebration } from '../../shared/services/celebration';
 import { CheckoutPage, POLL_MS } from './checkout-page';
 
 registerLocaleData(localePt);
@@ -50,6 +51,7 @@ describe('CheckoutPage', () => {
   let fixture: ComponentFixture<CheckoutPage>;
   let http: HttpTestingController;
   let copy: ReturnType<typeof vi.fn>;
+  let celebrate: ReturnType<typeof vi.fn>;
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   /** O modal do QR fica fora da página: no container de overlay do CDK. */
@@ -85,12 +87,14 @@ describe('CheckoutPage', () => {
 
   beforeEach(() => {
     copy = vi.fn(() => true);
+    celebrate = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LOCALE_ID, useValue: 'pt-BR' },
         { provide: Clipboard, useFactory: () => ({ copy }) },
+        { provide: Celebration, useFactory: () => ({ fire: celebrate }) },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -181,10 +185,28 @@ describe('CheckoutPage', () => {
     vi.advanceTimersByTime(POLL_MS);
     http.expectOne(url).flush(session({ status: 'completed', payment: payment() }));
     await render();
-    expect(currentStep()).toContain('Confirmação');
     expect(text()).toContain('Pagamento confirmado');
     expect(text()).toContain('Voltar para Exemplo');
     expect(dialog()).toBeNull();
+    // confirmado: só o cartão da confirmação, centralizado, sem o resumo e sem as etapas
+    expect(fixture.nativeElement.querySelector('app-payment-confirmed')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-order-summary')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-checkout-steps')).toBeNull();
+  });
+
+  it('comemora com confetes e o ✓ se formando quando o pagamento confirma', async () => {
+    vi.useFakeTimers();
+    await open(session({ status: 'pending', payment: payment() }));
+    expect(celebrate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(POLL_MS);
+    http.expectOne(url).flush(session({ status: 'completed', payment: payment() }));
+    await render();
+    expect(celebrate).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('app-success-check svg')).not.toBeNull();
+    // as próximas consultas e a contagem não repetem os confetes
+    vi.advanceTimersByTime(2000);
+    await render();
+    expect(celebrate).toHaveBeenCalledTimes(1);
   });
 
   it('volta para a success_url depois da contagem', async () => {

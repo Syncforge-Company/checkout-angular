@@ -5,13 +5,15 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideCircleCheck } from '@ng-icons/lucide';
+import { lucideArrowLeft } from '@ng-icons/lucide';
 import {
   EMPTY,
   catchError,
@@ -29,10 +31,12 @@ import { errorMessage, isExpired, isNotFound } from '../../core/checkout/checkou
 import { CheckoutService } from '../../core/checkout/checkout.service';
 import { CheckoutSession, PaymentMethod } from '../../core/checkout/checkout.types';
 import { StatusPanel } from '../../shared/components/status-panel/status-panel';
+import { Celebration } from '../../shared/services/celebration';
 import { BoletoPayment } from './components/boleto-payment/boleto-payment';
 import { CheckoutSteps } from './components/checkout-steps/checkout-steps';
 import { MethodPicker } from './components/method-picker/method-picker';
 import { OrderSummary } from './components/order-summary/order-summary';
+import { PaymentConfirmed } from './components/payment-confirmed/payment-confirmed';
 import { PixPayment } from './components/pix-payment/pix-payment';
 
 /** De quanto em quanto tempo a tela pergunta se o pagamento caiu. */
@@ -52,11 +56,14 @@ type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
     MethodPicker,
     NgIcon,
     OrderSummary,
+    PaymentConfirmed,
     PixPayment,
     StatusPanel,
   ],
-  viewProviders: [provideIcons({ lucideArrowLeft, lucideCircleCheck })],
+  viewProviders: [provideIcons({ lucideArrowLeft })],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // ocupa a altura do main: a confirmação se centraliza nela
+  host: { class: 'flex flex-1 flex-col' },
   templateUrl: './checkout-page.html',
 })
 export class CheckoutPage implements OnInit {
@@ -70,11 +77,8 @@ export class CheckoutPage implements OnInit {
   protected readonly payError = signal<string | null>(null);
   protected readonly countdown = signal(REDIRECT_SECONDS);
 
-  /** A etapa do indicador: 0 escolher a forma, 1 pagar, 2 confirmado. */
-  protected readonly step = computed(() => {
-    const status = this.session()?.status;
-    return status === 'completed' ? 2 : status === 'pending' ? 1 : 0;
-  });
+  /** A etapa do indicador: 0 escolher a forma, 1 pagar. Confirmado tem tela própria. */
+  protected readonly step = computed(() => (this.session()?.status === 'pending' ? 1 : 0));
 
   /** Para onde o Pix Automático ainda pode trocar: as outras formas da sessão. */
   protected readonly alternatives = computed(
@@ -84,6 +88,7 @@ export class CheckoutPage implements OnInit {
   private readonly api = inject(CheckoutService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly celebration = inject(Celebration);
 
   private readonly waiting = computed(() => this.session()?.status === 'pending');
   private readonly completed = computed(() => this.session()?.status === 'completed');
@@ -107,6 +112,14 @@ export class CheckoutPage implements OnInit {
         takeUntilDestroyed(),
       )
       .subscribe((session) => this.session.set(session));
+
+    // Pago: comemora assim que a sessão confirma. O computed só muda uma vez, então as
+    // consultas seguintes não repetem os confetes.
+    effect(() => {
+      if (this.completed()) {
+        untracked(() => this.celebration.fire());
+      }
+    });
 
     // Pago: conta 5 s e volta para a aplicação.
     toObservable(this.completed)

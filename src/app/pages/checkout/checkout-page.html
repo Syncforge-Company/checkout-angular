@@ -36,17 +36,22 @@
             </button>
           </div>
         </app-status-panel>
+      } @else if (s.status === 'completed') {
+        <app-payment-confirmed
+          [appName]="s.application.name"
+          [automatic]="s.payment?.method === 'automatic'"
+          [countdown]="countdown()"
+          (back)="leave(s.success_url)"
+        />
       } @else {
         <div class="mx-auto max-w-4xl">
-          @if (s.status !== 'completed') {
-            <a
-              [href]="s.cancel_url"
-              class="mb-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-slate-600 hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
-            >
-              <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
-              Voltar para {{ s.application.name }}
-            </a>
-          }
+          <a
+            [href]="s.cancel_url"
+            class="mb-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-slate-600 hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
+            Voltar para {{ s.application.name }}
+          </a>
 
           <div class="grid gap-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-start">
             <app-order-summary class="md:order-2" [session]="s" />
@@ -77,35 +82,6 @@
                       />
                     }
                   }
-                }
-                @case ('completed') {
-                  <section class="py-4 text-center">
-                    <div
-                      class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
-                    >
-                      <ng-icon name="lucideCircleCheck" size="28" aria-hidden="true" />
-                    </div>
-                    <h2 class="text-xl font-semibold text-navy">
-                      {{
-                        s.payment?.method === 'automatic'
-                          ? 'Pix Automático autorizado'
-                          : 'Pagamento confirmado'
-                      }}
-                    </h2>
-                    <p class="mt-2 text-sm text-slate-600">
-                      Tudo certo com a sua assinatura de {{ s.application.name }}.
-                    </p>
-                    <p class="mt-1 text-sm text-slate-600" aria-live="polite">
-                      Voltando em {{ countdown() }} s…
-                    </p>
-                    <button
-                      type="button"
-                      class="btn-primary mt-6 w-full"
-                      (click)="leave(s.success_url)"
-                    >
-                      Voltar para {{ s.application.name }}
-                    </button>
-                  </section>
                 }
               }
             </div>
