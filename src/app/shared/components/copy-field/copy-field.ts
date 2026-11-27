@@ -10,27 +10,39 @@ import {
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideCopy } from '@ng-icons/lucide';
 
-/** Um código (Pix Copia e Cola, linha do boleto) com o botão de copiar. */
+/** Um código (Pix Copia e Cola, linha do boleto) numa caixa só, com o botão de copiar
+ *  (só o ícone) dentro dela. */
 @Component({
   selector: 'app-copy-field',
   imports: [NgIcon],
   viewProviders: [provideIcons({ lucideCheck, lucideCopy })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-stretch gap-2">
+    <div
+      data-copy-box
+      class="flex items-center gap-1 rounded-xl border border-line bg-surface py-1 pr-1 pl-3 focus-within:border-brand"
+    >
       <input
         readonly
         [value]="value()"
         [attr.aria-label]="label()"
         (focus)="selectAll($event)"
-        class="min-w-0 flex-1 truncate rounded-xl border border-line bg-surface px-3 py-2.5 font-mono text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-brand"
+        class="min-w-0 flex-1 truncate bg-transparent py-1.5 font-mono text-sm text-slate-700 outline-none"
       />
-      <button type="button" class="btn-secondary shrink-0" (click)="copy()">
+      <button
+        type="button"
+        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+        [class.text-emerald-600]="copied()"
+        [attr.aria-label]="
+          copied() ? 'Copiado' : 'Copiar ' + label().charAt(0).toLowerCase() + label().slice(1)
+        "
+        [attr.title]="copied() ? 'Copiado' : 'Copiar'"
+        (click)="copy()"
+      >
         <ng-icon [name]="copied() ? 'lucideCheck' : 'lucideCopy'" size="18" aria-hidden="true" />
-        {{ copied() ? 'Copiado' : 'Copiar' }}
       </button>
     </div>
-    <p class="sr-only" aria-live="polite">{{ copied() ? label() + ' copiado.' : '' }}</p>
+    <p class="sr-only" aria-live="polite">{{ copied() ? 'Copiado.' : '' }}</p>
   `,
 })
 export class CopyField {
