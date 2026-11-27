@@ -1,0 +1,42 @@
+<ol class="mb-6 flex items-start" aria-label="Etapas do pagamento">
+  @for (label of steps; track label; let i = $index, last = $last) {
+    <li
+      class="flex flex-1 flex-col items-center gap-1.5 text-center"
+      [attr.aria-current]="i === current() ? 'step' : null"
+    >
+      <div class="flex w-full items-center">
+        <span
+          class="h-px flex-1"
+          [class]="i === 0 ? 'bg-transparent' : i <= current() ? 'bg-brand' : 'bg-line'"
+        ></span>
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+          [class]="
+            i < current()
+              ? 'bg-brand text-white'
+              : i === current()
+                ? 'bg-brand-soft text-brand ring-2 ring-brand'
+                : 'bg-surface text-slate-500 ring-1 ring-line'
+          "
+        >
+          @if (i < current()) {
+            <ng-icon name="lucideCheck" size="16" aria-hidden="true" />
+            <span class="sr-only">Concluída:</span>
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span
+          class="h-px flex-1"
+          [class]="last ? 'bg-transparent' : i < current() ? 'bg-brand' : 'bg-line'"
+        ></span>
+      </div>
+      <span
+        class="px-1 text-xs leading-tight sm:text-sm"
+        [class]="i === current() ? 'font-semibold text-navy' : 'text-slate-500'"
+      >
+        {{ label }}
+      </span>
+    </li>
+  }
+</ol>

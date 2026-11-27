@@ -1,3 +1,39 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/* Cores da SyncForge (as mesmas da landing). Cada token vira classe: bg-brand,
+   text-ink, border-line… */
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #2459f5;
+  --color-brand-strong: #0a3499;
+  --color-brand-soft: #edf1ff;
+  --color-navy: #051650;
+  --color-ink: #030817;
+  --color-surface: #f6f8ff;
+  --color-line: #c8d2f0;
+}
+
+@layer base {
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+}
+
+/* Botões usados em toda a tela. */
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-medium text-navy transition-colors hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-white p-6 shadow-sm;
+}
+
+/* Os avisos (ngx-sonner) trazem a fonte do sistema: usa a da marca. */
+:root {
+  --ngx-sonner-font-family: var(--font-sans);
+}
