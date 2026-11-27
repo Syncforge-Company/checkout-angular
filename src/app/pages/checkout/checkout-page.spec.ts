@@ -49,6 +49,16 @@ describe('CheckoutPage', () => {
   let http: HttpTestingController;
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  /** O modal do QR fica fora da página: no container de overlay do CDK. */
+  const dialog = () => document.querySelector<HTMLElement>('.cdk-overlay-container [role=dialog]');
+  const button = (label: string) =>
+    ([...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[]).find((b) =>
+      b.textContent?.includes(label),
+    );
+  const currentStep = () =>
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('[aria-current=step]')
+      ?.textContent?.trim();
   const render = async () => {
     fixture.detectChanges();
     await fixture.whenStable();
@@ -97,19 +107,38 @@ describe('CheckoutPage', () => {
     expect(text()).not.toContain('12345678000190');
   });
 
-  it('gera o Pix com a forma marcada e mostra o código', async () => {
+  it('começa na etapa da forma de pagamento', async () => {
     await open(session());
-    const button = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
-    expect(button.textContent).toContain('Gerar Pix');
-    button.click();
+    expect(currentStep()).toContain('Forma de pagamento');
+    expect(dialog()).toBeNull();
+  });
+
+  it('gera o Pix, passa para a etapa do pagamento e abre o modal com o QR e o código', async () => {
+    await open(session());
+    const submit = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
+    expect(submit.textContent).toContain('Continuar com Pix');
+    submit.click();
     const req = http.expectOne(`${url}/pay`);
     expect(req.request.body).toEqual({ method: 'pix' });
     req.flush(session({ status: 'pending', payment: payment() }));
     await render();
-    expect(text()).toContain('Pague com Pix');
-    expect(text()).toContain('Vencimento em 01/03/2027');
-    const input = fixture.nativeElement.querySelector('app-copy-field input') as HTMLInputElement;
-    expect(input.value).toBe('000201PIXDETESTE');
+    expect(currentStep()).toContain('Pagamento');
+    const modal = dialog();
+    expect(modal?.textContent).toContain('Pague com Pix');
+    expect(modal?.textContent).toContain('Vencimento em 01/03/2027');
+    expect(modal?.querySelector<HTMLInputElement>('app-copy-field input')?.value).toBe(
+      '000201PIXDETESTE',
+    );
+  });
+
+  it('fechar o modal deixa o botão de ver o QR de novo', async () => {
+    await open(session({ status: 'pending', payment: payment() }));
+    dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Fechar"]')!.click();
+    await render();
+    expect(dialog()).toBeNull();
+    button('Ver QR code')!.click();
+    await render();
+    expect(dialog()?.textContent).toContain('Pague com Pix');
   });
 
   it('mostra o erro do pagamento sem sair da escolha', async () => {
@@ -132,8 +161,10 @@ describe('CheckoutPage', () => {
     vi.advanceTimersByTime(POLL_MS);
     http.expectOne(url).flush(session({ status: 'completed', payment: payment() }));
     await render();
+    expect(currentStep()).toContain('Confirmação');
     expect(text()).toContain('Pagamento confirmado');
     expect(text()).toContain('Voltar para Exemplo');
+    expect(dialog()).toBeNull();
   });
 
   it('volta para a success_url depois da contagem', async () => {
@@ -157,10 +188,8 @@ describe('CheckoutPage', () => {
         }),
       }),
     );
-    expect(text()).toContain('Autorize o Pix Automático');
-    const buttons = [...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
-    const boleto = buttons.find((b) => b.textContent?.includes('Pagar com boleto'));
-    boleto!.click();
+    expect(dialog()?.textContent).toContain('Autorize o Pix Automático');
+    button('Pagar com boleto')!.click();
     expect(http.expectOne(`${url}/pay`).request.body).toEqual({ method: 'boleto' });
   });
 
@@ -177,6 +206,7 @@ describe('CheckoutPage', () => {
       }),
     );
     expect(text()).toContain('Pague o boleto');
+    expect(dialog()).toBeNull();
     const link = fixture.nativeElement.querySelector('a[target=_blank]') as HTMLAnchorElement;
     expect(link.href).toBe('https://banco.example/b.pdf');
   });

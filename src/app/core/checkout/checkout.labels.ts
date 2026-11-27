@@ -4,7 +4,6 @@ export interface MethodInfo {
   title: string;
   description: string;
   icon: string;
-  action: string;
   /** O botão de trocar para esta forma ("Pagar com boleto"). */
   payWith: string;
 }
@@ -15,21 +14,18 @@ export const METHOD_INFO: Record<PaymentMethod, MethodInfo> = {
     title: 'Pix',
     description: 'Pague agora pelo app do banco. A confirmação chega em segundos.',
     icon: 'lucideQrCode',
-    action: 'Gerar Pix',
     payWith: 'Pagar com Pix',
   },
   boleto: {
     title: 'Boleto',
     description: 'Pague no app do banco ou numa lotérica até o vencimento.',
     icon: 'lucideBarcode',
-    action: 'Gerar boleto',
     payWith: 'Pagar com boleto',
   },
   automatic: {
     title: 'Pix Automático',
     description: 'Autorize uma vez no app do banco e as próximas cobranças são pagas sozinhas.',
     icon: 'lucideRepeat',
-    action: 'Autorizar Pix Automático',
     payWith: 'Pagar com Pix Automático',
   },
 };

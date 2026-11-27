@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft } from '@ng-icons/lucide';
+import { lucideArrowLeft, lucideCircleCheck } from '@ng-icons/lucide';
 import {
   EMPTY,
   catchError,
@@ -30,6 +30,7 @@ import { CheckoutService } from '../../core/checkout/checkout.service';
 import { CheckoutSession, PaymentMethod } from '../../core/checkout/checkout.types';
 import { StatusPanel } from '../../shared/components/status-panel/status-panel';
 import { BoletoPayment } from './components/boleto-payment/boleto-payment';
+import { CheckoutSteps } from './components/checkout-steps/checkout-steps';
 import { MethodPicker } from './components/method-picker/method-picker';
 import { OrderSummary } from './components/order-summary/order-summary';
 import { PixPayment } from './components/pix-payment/pix-payment';
@@ -45,8 +46,16 @@ type LoadState = 'loading' | 'ready' | 'not-found' | 'error';
  *  enquanto espera o pagamento. */
 @Component({
   selector: 'app-checkout-page',
-  imports: [BoletoPayment, MethodPicker, NgIcon, OrderSummary, PixPayment, StatusPanel],
-  viewProviders: [provideIcons({ lucideArrowLeft })],
+  imports: [
+    BoletoPayment,
+    CheckoutSteps,
+    MethodPicker,
+    NgIcon,
+    OrderSummary,
+    PixPayment,
+    StatusPanel,
+  ],
+  viewProviders: [provideIcons({ lucideArrowLeft, lucideCircleCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checkout-page.html',
 })
@@ -60,6 +69,12 @@ export class CheckoutPage implements OnInit {
   protected readonly paying = signal<PaymentMethod | null>(null);
   protected readonly payError = signal<string | null>(null);
   protected readonly countdown = signal(REDIRECT_SECONDS);
+
+  /** A etapa do indicador: 0 escolher a forma, 1 pagar, 2 confirmado. */
+  protected readonly step = computed(() => {
+    const status = this.session()?.status;
+    return status === 'completed' ? 2 : status === 'pending' ? 1 : 0;
+  });
 
   /** Para onde o Pix Automático ainda pode trocar: as outras formas da sessão. */
   protected readonly alternatives = computed(

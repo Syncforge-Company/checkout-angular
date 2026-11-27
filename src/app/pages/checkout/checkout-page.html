@@ -1,11 +1,11 @@
 @switch (state()) {
   @case ('loading') {
     <div
-      class="mx-auto grid max-w-4xl gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+      class="mx-auto grid max-w-4xl gap-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]"
       aria-busy="true"
     >
       <p class="sr-only" role="status">Carregando o pagamento…</p>
-      <div class="card h-64 animate-pulse bg-white/60 motion-reduce:animate-none"></div>
+      <div class="card h-64 animate-pulse bg-white/60 motion-reduce:animate-none md:order-2"></div>
       <div class="card h-96 animate-pulse bg-white/60 motion-reduce:animate-none"></div>
     </div>
   }
@@ -24,41 +24,21 @@
       </div>
     </app-status-panel>
   }
+
   @case ('ready') {
     @if (session(); as s) {
-      @switch (s.status) {
-        @case ('completed') {
-          <app-status-panel
-            kind="success"
-            [title]="
-              s.payment?.method === 'automatic'
-                ? 'Pix Automático autorizado'
-                : 'Pagamento confirmado'
-            "
-          >
-            <p>Tudo certo com a sua assinatura de {{ s.application.name }}.</p>
-            <p class="mt-1" aria-live="polite">Voltando em {{ countdown() }} s…</p>
-            <div actions>
-              <button type="button" class="btn-primary w-full" (click)="leave(s.success_url)">
-                Voltar para {{ s.application.name }}
-              </button>
-            </div>
-          </app-status-panel>
-        }
-
-        @case ('expired') {
-          <app-status-panel kind="warning" title="Este link de pagamento expirou">
-            Volte para {{ s.application.name }} para gerar um pagamento novo.
-            <div actions>
-              <button type="button" class="btn-primary w-full" (click)="leave(s.cancel_url)">
-                Voltar para {{ s.application.name }}
-              </button>
-            </div>
-          </app-status-panel>
-        }
-
-        @default {
-          <div class="mx-auto max-w-4xl">
+      @if (s.status === 'expired') {
+        <app-status-panel kind="warning" title="Este link de pagamento expirou">
+          Volte para {{ s.application.name }} para gerar um pagamento novo.
+          <div actions>
+            <button type="button" class="btn-primary w-full" (click)="leave(s.cancel_url)">
+              Voltar para {{ s.application.name }}
+            </button>
+          </div>
+        </app-status-panel>
+      } @else {
+        <div class="mx-auto max-w-4xl">
+          @if (s.status !== 'completed') {
             <a
               [href]="s.cancel_url"
               class="mb-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-slate-600 hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
@@ -66,35 +46,71 @@
               <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
               Voltar para {{ s.application.name }}
             </a>
+          }
 
-            <div class="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start">
-              <app-order-summary [session]="s" />
+          <div class="grid gap-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-start">
+            <app-order-summary class="md:order-2" [session]="s" />
 
-              <div class="card">
-                @if (s.status === 'open') {
+            <div class="card">
+              <app-checkout-steps [current]="step()" />
+
+              @switch (s.status) {
+                @case ('open') {
                   <app-method-picker
                     [methods]="s.methods"
                     [busy]="paying()"
                     [error]="payError()"
                     (choose)="pay($event)"
                   />
-                } @else if (s.payment; as p) {
-                  @if (p.method === 'boleto') {
-                    <app-boleto-payment [payment]="p" />
-                  } @else {
-                    <app-pix-payment
-                      [payment]="p"
-                      [alternatives]="alternatives()"
-                      [busy]="paying()"
-                      [error]="payError()"
-                      (switchTo)="pay($event)"
-                    />
+                }
+                @case ('pending') {
+                  @if (s.payment; as p) {
+                    @if (p.method === 'boleto') {
+                      <app-boleto-payment [payment]="p" />
+                    } @else {
+                      <app-pix-payment
+                        [payment]="p"
+                        [alternatives]="alternatives()"
+                        [busy]="paying()"
+                        [error]="payError()"
+                        (switchTo)="pay($event)"
+                      />
+                    }
                   }
                 }
-              </div>
+                @case ('completed') {
+                  <section class="py-4 text-center">
+                    <div
+                      class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
+                    >
+                      <ng-icon name="lucideCircleCheck" size="28" aria-hidden="true" />
+                    </div>
+                    <h2 class="text-xl font-semibold text-navy">
+                      {{
+                        s.payment?.method === 'automatic'
+                          ? 'Pix Automático autorizado'
+                          : 'Pagamento confirmado'
+                      }}
+                    </h2>
+                    <p class="mt-2 text-sm text-slate-600">
+                      Tudo certo com a sua assinatura de {{ s.application.name }}.
+                    </p>
+                    <p class="mt-1 text-sm text-slate-600" aria-live="polite">
+                      Voltando em {{ countdown() }} s…
+                    </p>
+                    <button
+                      type="button"
+                      class="btn-primary mt-6 w-full"
+                      (click)="leave(s.success_url)"
+                    >
+                      Voltar para {{ s.application.name }}
+                    </button>
+                  </section>
+                }
+              }
             </div>
           </div>
-        }
+        </div>
       }
     }
   }
