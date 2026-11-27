@@ -1,0 +1,101 @@
+@switch (state()) {
+  @case ('loading') {
+    <div
+      class="mx-auto grid max-w-4xl gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+      aria-busy="true"
+    >
+      <p class="sr-only" role="status">Carregando o pagamento…</p>
+      <div class="card h-64 animate-pulse bg-white/60 motion-reduce:animate-none"></div>
+      <div class="card h-96 animate-pulse bg-white/60 motion-reduce:animate-none"></div>
+    </div>
+  }
+
+  @case ('not-found') {
+    <app-status-panel kind="error" title="Link de pagamento não encontrado">
+      Confira o endereço ou volte à aplicação para começar o pagamento de novo.
+    </app-status-panel>
+  }
+
+  @case ('error') {
+    <app-status-panel kind="error" title="Não foi possível abrir o pagamento">
+      {{ loadError() }}
+      <div actions>
+        <button type="button" class="btn-primary w-full" (click)="load()">Tentar de novo</button>
+      </div>
+    </app-status-panel>
+  }
+  @case ('ready') {
+    @if (session(); as s) {
+      @switch (s.status) {
+        @case ('completed') {
+          <app-status-panel
+            kind="success"
+            [title]="
+              s.payment?.method === 'automatic'
+                ? 'Pix Automático autorizado'
+                : 'Pagamento confirmado'
+            "
+          >
+            <p>Tudo certo com a sua assinatura de {{ s.application.name }}.</p>
+            <p class="mt-1" aria-live="polite">Voltando em {{ countdown() }} s…</p>
+            <div actions>
+              <button type="button" class="btn-primary w-full" (click)="leave(s.success_url)">
+                Voltar para {{ s.application.name }}
+              </button>
+            </div>
+          </app-status-panel>
+        }
+
+        @case ('expired') {
+          <app-status-panel kind="warning" title="Este link de pagamento expirou">
+            Volte para {{ s.application.name }} para gerar um pagamento novo.
+            <div actions>
+              <button type="button" class="btn-primary w-full" (click)="leave(s.cancel_url)">
+                Voltar para {{ s.application.name }}
+              </button>
+            </div>
+          </app-status-panel>
+        }
+
+        @default {
+          <div class="mx-auto max-w-4xl">
+            <a
+              [href]="s.cancel_url"
+              class="mb-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-slate-600 hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <ng-icon name="lucideArrowLeft" size="16" aria-hidden="true" />
+              Voltar para {{ s.application.name }}
+            </a>
+
+            <div class="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start">
+              <app-order-summary [session]="s" />
+
+              <div class="card">
+                @if (s.status === 'open') {
+                  <app-method-picker
+                    [methods]="s.methods"
+                    [busy]="paying()"
+                    [error]="payError()"
+                    (choose)="pay($event)"
+                  />
+                } @else if (s.payment; as p) {
+                  @if (p.method === 'boleto') {
+                    <app-boleto-payment [payment]="p" />
+                  } @else {
+                    <app-pix-payment
+                      [payment]="p"
+                      [alternatives]="alternatives()"
+                      [busy]="paying()"
+                      [error]="payError()"
+                      (switchTo)="pay($event)"
+                    />
+                  }
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+    }
+  }
+}

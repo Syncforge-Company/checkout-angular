@@ -1,59 +1,61 @@
-# SyncforgeCheckout
+# checkout-angular
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.1.
+Tela de checkout do gateway de pagamentos da SyncForge. A aplicação manda o cliente para `/c/<id>`; a tela mostra o plano e o preço, o cliente escolhe Pix, boleto ou Pix Automático, paga e volta para a aplicação.
 
-## Development server
+A tela só conversa com as duas rotas públicas do gateway (o contrato está em `docs/checkout.md` do gateway):
 
-To start a local development server, run:
+| Rota | Para quê |
+|---|---|
+| `GET /checkout/sessions/{id}` | Plano, preço, formas, situação e o pagamento |
+| `POST /checkout/sessions/{id}/pay` | Escolhe a forma e devolve o QR ou o boleto |
 
-```bash
-ng serve
+## Rodando
+
+1. Suba o gateway: no repositório dele, `make docker-run` (a api fica em `localhost:8080`).
+2. Aqui: `npm install` e `npm start` (abre em `http://localhost:4200`).
+3. Crie uma sessão com o `curl` assinado do README do gateway e abra a `url` que ele devolve.
+4. Para simular o pagamento: `curl -X POST localhost:8080/dev/bank/charges/<id>/pay`, com o id que vem depois de `SIMULADO-PIX-` no Pix Copia e Cola (no Pix Automático, `/dev/bank/recurrences/<id>/authorize`).
+
+A tela chama a api na **própria origem** (`/checkout/sessions`). No `ng serve`, o `proxy.conf.json` repassa essas chamadas para `localhost:8080`; em produção, o Caddy faz o mesmo na frente da api. Por isso não há arquivo de ambiente nem CORS envolvido.
+
+## Situações da tela
+
+| `status` | O que aparece |
+|---|---|
+| `open` | O resumo e a escolha da forma |
+| `pending` | O QR do Pix, o boleto ou o QR do Pix Automático; a tela consulta a cada 3 s (e logo que a aba volta a ficar visível) |
+| `completed` | "Pagamento confirmado" e, em 5 s, a volta para a `success_url` |
+| `expired` | Aviso e botão para a `cancel_url` |
+
+No Pix Automático ainda pendente, a tela oferece trocar para Pix ou boleto (a única troca que o gateway aceita).
+
+## Estrutura
+
+```text
+src/app/
+  core/checkout/          tipos, serviço HTTP, textos e mensagens de erro
+  shared/components/      logo, campo de copiar, cartão de situação
+  pages/checkout/         a página /c/:id
+    components/           resumo, escolha da forma, Pix, boleto, "aguardando"
+  pages/not-found/        qualquer outro endereço
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Cada componente fica na sua pasta, com o `.ts` e, quando o template é grande, o `.html` ao lado.
 
-## Code scaffolding
+## Bibliotecas
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Biblioteca | Para quê |
+|---|---|
+| Tailwind CSS 4 | Estilo; as cores da SyncForge estão no `@theme` de `src/styles.css` |
+| `angularx-qrcode` | Desenha o QR a partir do Pix Copia e Cola |
+| `@ng-icons/lucide` | Ícones |
+| `@angular/cdk` (clipboard) | Copiar o código, com alternativa para navegadores sem a API de área de transferência |
+| `@fontsource/poppins` | A fonte da marca, servida junto com a tela (sem Google Fonts) |
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+## Testes
 
 ```bash
-ng build
+npm test -- --watch=false
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Vitest, com os componentes renderizados e o HTTP simulado (`HttpTestingController`).

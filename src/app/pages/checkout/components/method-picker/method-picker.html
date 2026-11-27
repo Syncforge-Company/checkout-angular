@@ -1,0 +1,56 @@
+<form (submit)="submit($event)">
+  <fieldset [disabled]="busy() !== null">
+    <legend class="text-lg font-semibold text-navy">Como você quer pagar?</legend>
+
+    <div class="mt-4 space-y-3">
+      @for (m of methods(); track m) {
+        <label
+          class="group flex cursor-pointer gap-3 rounded-xl border border-line p-4 transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+        >
+          <input
+            type="radio"
+            name="method"
+            class="sr-only"
+            [value]="m"
+            [checked]="selected() === m"
+            (change)="selected.set(m)"
+          />
+          <ng-icon
+            [name]="info[m].icon"
+            size="22"
+            class="mt-0.5 shrink-0 text-brand"
+            aria-hidden="true"
+          />
+          <span>
+            <span class="block font-medium text-ink">{{ info[m].title }}</span>
+            <span class="mt-0.5 block text-sm text-slate-600">{{ info[m].description }}</span>
+          </span>
+          <span
+            class="mt-0.5 ml-auto flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-line group-has-checked:border-brand"
+            aria-hidden="true"
+          >
+            <span
+              class="size-2.5 rounded-full bg-brand opacity-0 group-has-checked:opacity-100"
+            ></span>
+          </span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  @if (error(); as message) {
+    <p role="alert" class="mt-4 flex gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+      <ng-icon name="lucideCircleAlert" size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+      {{ message }}
+    </p>
+  }
+
+  <button type="submit" class="btn-primary mt-6 w-full" [disabled]="busy() !== null">
+    @if (busy() !== null) {
+      <ng-icon name="lucideLoaderCircle" size="18" class="animate-spin" aria-hidden="true" />
+      Gerando…
+    } @else {
+      {{ info[selected()].action }}
+    }
+  </button>
+</form>

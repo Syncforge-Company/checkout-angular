@@ -1,1 +1,19 @@
-<router-outlet />
+<div class="flex min-h-dvh flex-col">
+  <header class="border-b border-line bg-white px-4">
+    <div class="mx-auto flex max-w-4xl items-center justify-between py-3">
+      <app-logo />
+      <span class="flex items-center gap-1.5 text-sm text-slate-600">
+        <ng-icon name="lucideLock" size="16" aria-hidden="true" />
+        Pagamento seguro
+      </span>
+    </div>
+  </header>
+
+  <main class="flex-1 px-4 py-8 md:py-12">
+    <router-outlet />
+  </main>
+
+  <footer class="px-4 py-6 text-center text-xs text-slate-500">
+    Pagamento processado pela SyncForge
+  </footer>
+</div>
