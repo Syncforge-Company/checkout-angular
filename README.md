@@ -20,11 +20,13 @@ A tela chama a api na **própria origem** (`/checkout/sessions`). No `ng serve`,
 
 ## Situações da tela
 
+O cartão de pagamento tem três etapas, com o indicador no topo: **1. Forma de pagamento → 2. Pagamento → 3. Confirmação**. No computador, o resumo (preço e cliente) fica à direita.
+
 | `status` | O que aparece |
 |---|---|
 | `open` | O resumo e a escolha da forma |
-| `pending` | O QR do Pix, o boleto ou o QR do Pix Automático; a tela consulta a cada 3 s (e logo que a aba volta a ficar visível) |
-| `completed` | "Pagamento confirmado" e, em 5 s, a volta para a `success_url` |
+| `pending` | No Pix e no Pix Automático, o QR code e o Pix Copia e Cola num modal que abre sozinho (no celular ele sobe de baixo) e já copia o código, com o aviso "Código Pix copiado"; fechado, o botão "Ver QR code" abre de novo. No boleto, a linha e o PDF na própria página. A tela consulta a cada 3 s (e logo que a aba volta a ficar visível) |
+| `completed` | Tela própria, no centro: o ✓ se formando, confetes e, em 5 s, a volta para a `success_url` |
 | `expired` | Aviso e botão para a `cancel_url` |
 
 No Pix Automático ainda pendente, a tela oferece trocar para Pix ou boleto (a única troca que o gateway aceita).
@@ -49,7 +51,9 @@ Cada componente fica na sua pasta, com o `.ts` e, quando o template é grande, o
 | Tailwind CSS 4 | Estilo; as cores da SyncForge estão no `@theme` de `src/styles.css` |
 | `angularx-qrcode` | Desenha o QR a partir do Pix Copia e Cola |
 | `@ng-icons/lucide` | Ícones |
-| `@angular/cdk` (clipboard) | Copiar o código, com alternativa para navegadores sem a API de área de transferência |
+| `@angular/cdk` (clipboard e dialog) | Copiar o código, com alternativa para navegadores sem a API de área de transferência, e o modal do QR |
+| `ngx-sonner` | O aviso "Código Pix copiado" |
+| `canvas-confetti` | Os confetes da confirmação |
 | `@fontsource/poppins` | A fonte da marca, servida junto com a tela (sem Google Fonts) |
 
 ## Testes
